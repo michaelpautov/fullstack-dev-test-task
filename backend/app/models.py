@@ -1,9 +1,17 @@
+import enum
 import uuid
 from datetime import datetime, timezone
 
 from pydantic import EmailStr
 from sqlalchemy import DateTime
 from sqlmodel import Field, Relationship, SQLModel
+
+
+class UserRole(str, enum.Enum):
+    """User roles for RBAC. Ordered by privilege level."""
+    ADMIN = "admin"
+    MANAGER = "manager"
+    MEMBER = "member"  # Default role for self-registered users
 
 
 def get_datetime_utc() -> datetime:
@@ -14,7 +22,7 @@ def get_datetime_utc() -> datetime:
 class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
-    is_superuser: bool = False
+    role: UserRole = UserRole.MEMBER
     full_name: str | None = Field(default=None, max_length=255)
 
 
