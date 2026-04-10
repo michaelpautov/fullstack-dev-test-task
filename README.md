@@ -1,4 +1,102 @@
-# Full Stack FastAPI Template
+# Full Stack FastAPI Template — RBAC Implementation
+
+> Fork of [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) with Role-Based Access Control (RBAC).
+
+## RBAC Implementation
+
+### Permission Matrix
+
+| Action              | admin | manager | member |
+|---------------------|-------|---------|--------|
+| List all users      | ✓     | ✓       | ✗      |
+| Create user         | ✓     | ✗       | ✗      |
+| View metrics        | ✓     | ✓       | ✗      |
+| Update own profile  | ✓     | ✓       | ✓      |
+| Update any profile  | ✓     | ✗       | ✗      |
+| Delete user         | ✓     | ✗       | ✗      |
+
+### Authorization Approach
+
+Authorization checks live in **FastAPI dependencies**. A `require_role()` factory function in `backend/app/api/deps.py` accepts one or more allowed roles and returns a dependency that validates the current user's role. This approach keeps authorization logic co-located with route definitions, is composable (`require_role(UserRole.ADMIN, UserRole.MANAGER)`), testable via standard dependency injection, and requires no external libraries — built entirely on FastAPI's native `Depends()` system.
+
+Roles are stored as a **string field** on the `User` model (`role: UserRole`), where `UserRole` is a Python `str` enum with values `admin`, `manager`, `member`. We removed the original `is_superuser` boolean to maintain a single source of truth. An Alembic migration handles the data transition: existing superusers become `admin`, all others default to `member`.
+
+The **frontend** learns about user capabilities through the `role` field returned by `GET /api/v1/users/me`. A `usePermissions()` hook in `frontend/src/hooks/usePermissions.ts` derives boolean capabilities (`canListUsers`, `canCreateUser`, `canViewMetrics`, etc.) from the role string. Navigation items and route guards use these booleans to show/hide UI elements. Unauthorized direct URL access redirects to a dedicated **Access Denied** page rather than failing silently.
+
+### Authorization Flow
+
+```mermaid
+flowchart TD
+    A[Client Request] --> B[FastAPI Router]
+    B --> C{OAuth2 Bearer Token?}
+    C -->|No| D[401 Unauthorized]
+    C -->|Yes| E[get_current_user]
+    E --> F{JWT Valid?}
+    F -->|No| D
+    F -->|Yes| G{User Active?}
+    G -->|No| H[400 Inactive User]
+    G -->|Yes| I[require_role check]
+    I --> J{User role in allowed_roles?}
+    J -->|No| K[403 Forbidden]
+    J -->|Yes| L[Route Handler executes]
+
+    style K fill:#ff6b6b
+    style D fill:#ff6b6b
+    style H fill:#ff6b6b
+    style L fill:#51cf66
+```
+
+### Test Data / Seeding
+
+The first superuser (configured via `FIRST_SUPERUSER` env var) is created with `role=admin` on startup. To test with different roles:
+
+1. Login as admin
+2. Create users via Admin panel, selecting the desired role
+3. Or use the API: `POST /api/v1/users/` with `{"email": "...", "password": "...", "role": "manager"}`
+
+### How to Run Locally
+
+```bash
+# Clone and setup
+git clone <repo-url>
+cd <repo>
+
+# Start all services
+docker compose up -d
+
+# Run backend tests
+docker compose exec backend pytest
+
+# Access
+# Frontend: http://localhost:5173
+# Backend API docs: http://localhost:8000/docs
+# Mailcatcher: http://localhost:1080
+```
+
+### How to Run Tests
+
+```bash
+# All backend tests (76 tests)
+docker compose exec backend pytest
+
+# RBAC tests only
+docker compose exec backend pytest tests/api/routes/test_rbac.py -v
+
+# Playwright e2e tests (13 tests)
+docker compose run --rm playwright npx playwright test tests/admin.spec.ts
+```
+
+### Database Migrations
+
+```bash
+# Apply migrations (including RBAC role migration)
+docker compose exec backend alembic upgrade head
+
+# Create new migration after model changes
+docker compose exec backend alembic revision --autogenerate -m "description"
+```
+
+---
 
 <a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Docker+Compose%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Docker%20Compose/badge.svg" alt="Test Docker Compose"></a>
 <a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Backend%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Backend/badge.svg" alt="Test Backend"></a>

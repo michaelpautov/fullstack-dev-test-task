@@ -191,8 +191,105 @@
 
 ---
 
-## Step 8: Implementation
+## Step 8: Spec Review & Audit
 
-**Task:** _(pending — starting with Spec 01)_
+**Task:** Deep review of all 7 specs against actual codebase
+
+**Prompt:**
+> Check all specs thoroughly, find any gaps or errors.
+
+**Result — found and fixed 5 issues:**
+1. Spec 04: missed `utils.py` (had `get_current_active_superuser` — would cause ImportError)
+2. Spec 05: missed `tests/crud/test_user.py` (6x `is_superuser` refs)
+3. Spec 05: missed `tests/api/routes/test_login.py` line 92 (`is_superuser=False`)
+4. Spec 01: `UserUpdate` with `role: None` would break DB NOT NULL constraint — fixed to inherit from UserBase
+5. Spec 06: missed `frontend/tests/admin.spec.ts` Playwright e2e tests (superuser refs)
+
+All specs updated with fixes.
+
+---
+
+## Step 9: Implementation — Backend (Specs 01-04)
+
+**Task:** Implement models, migration, deps, routes
+
+**Prompt:**
+> Implement each spec step by step, verify after each.
+
+**Result:**
+- Spec 01: Added `UserRole` enum, replaced `is_superuser` with `role` in models.py
+- Spec 02: Created Alembic migration `28060132bcfe` (add role → migrate data → drop is_superuser)
+- Spec 03: Updated db.py seed + replaced `get_current_active_superuser` with `require_role()` in deps.py
+- Spec 04: Updated all routes (users.py, items.py, login.py, utils.py), created metrics.py, registered router
+
+**Verification:**
+- All files pass AST syntax check
+- 0 references to `is_superuser` remain in app/ code
+- Docker: backend starts, migration runs, all 3 roles work via curl
+- Full permission matrix verified via API calls (admin/manager/member)
+
+**Commit:** `feat: implement RBAC backend (models, migration, deps, routes)`
+
+---
+
+## Step 10: Implementation — Backend Tests (Spec 05)
+
+**Task:** Update existing tests + add RBAC tests
+
+**Result:**
+- Updated `tests/utils/user.py`: added `role` param
+- Updated `tests/conftest.py`: added `manager_token_headers` fixture
+- Updated `test_users.py`: 4 assertion changes (is_superuser → role)
+- Updated `tests/crud/test_user.py`: 6 replacements
+- Updated `tests/api/routes/test_login.py`: removed `is_superuser=False`
+- Created `test_rbac.py`: 16 focused tests covering full permission matrix
+
+**Verification:** 76/76 tests passed in Docker
+
+**Commit:** `test: add RBAC tests for permission matrix`
+
+---
+
+## Step 11: Implementation — Frontend (Spec 06)
+
+**Task:** Update frontend for role-based access control
+
+**Result:**
+- Regenerated OpenAPI client (role field instead of is_superuser)
+- Created `usePermissions.ts` hook
+- Updated sidebar, admin page, settings, AddUser/EditUser forms, columns, UserActionsMenu
+- Created metrics dashboard page with stat cards + role distribution bars
+- Created Access Denied page
+- Updated Playwright e2e tests
+- Updated routeTree.gen.ts
+
+**Bug found & fixed:** metrics page fetched from relative URL (`/api/v1/metrics/`) instead of `OpenAPI.BASE` — 404 on frontend dev server. Fixed to use `${OpenAPI.BASE}/api/v1/metrics/`.
+
+**Verification:**
+- TypeScript: 0 errors
+- Playwright: 13/13 tests passed
+- Manual browser testing via Playwright MCP: all 12 screenshots verified
+  - Admin: sidebar (4 items), users table (Role column), Add User (Role Select), Edit User (Role Select), metrics dashboard, settings
+  - Manager: sidebar (4 items), admin page (no Add User, no actions menu)
+  - Member: sidebar (2 items only), Access Denied on /admin and /metrics
+  - Swagger UI: all endpoints visible including /metrics/
+  - Signup: creates user with role=member
+
+**Commits:**
+- `feat: update frontend for role-based access control`
+- `fix: use OpenAPI.BASE for metrics fetch URL`
+
+---
+
+## Step 12: Documentation (Spec 07)
+
+**Task:** Add README RBAC section, ADRs, NOTES.md
+
+**Result:**
+- Updated `README.md`: permission matrix, authorization approach (3 paragraphs), Mermaid diagram, setup/test/migration instructions
+- Created `docs/adr/001-role-enum-on-user-model.md`
+- Created `docs/adr/002-dependency-factory-for-authorization.md`
+- Created `NOTES.md`: scope decisions, trade-offs, future improvements
+- Updated `ai-conversations.md` with all steps
 
 ---
