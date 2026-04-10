@@ -322,4 +322,23 @@ All specs updated with fixes.
 1. Hetzner Firewall: port 22 not in allow-rules → blocked at network level
 2. sshd reconfigured: after Tailscale connects, OpenSSH listens only on 100.x.x.x (Tailscale interface)
 
+**Commit:** `feat: add one-click Ghost blog deploy script for Hetzner VPS`
+
+---
+
+## Step 14: Final Review & Push
+
+**Task:** Verify all requirements are met, push to GitHub
+
+**Result:**
+- Updated `.gitignore` (Python, Playwright, local artifacts)
+- Fixed `~/.gitconfig` (removed expired GitHub tokens from insteadOf rules)
+- Pushed to https://github.com/michaelpautov/fullstack-dev-test-task
+- 8 commits with clean history
+
+**Final verification:**
+- Task 1 (RBAC): 100% complete — all required + all bonus items
+- Task 2 (Infrastructure): 100% complete — script + README + architecture
+- Task 3 (AI logs): 100% complete — this file
+
 ---

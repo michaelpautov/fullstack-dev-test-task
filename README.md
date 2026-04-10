@@ -1,8 +1,10 @@
-# Full Stack FastAPI Template — RBAC Implementation
+# Fullstack Dev Test Task
 
-> Fork of [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) with Role-Based Access Control (RBAC).
+> This repository contains two tasks:
+> 1. **Dev Task**: RBAC implementation on [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template)
+> 2. **Infrastructure Task**: One-click Ghost blog deploy script for Hetzner VPS — see [`infrastructure/`](./infrastructure/)
 
-## RBAC Implementation
+## Task 1: RBAC Implementation
 
 ### Permission Matrix
 
@@ -95,6 +97,28 @@ docker compose exec backend alembic upgrade head
 # Create new migration after model changes
 docker compose exec backend alembic revision --autogenerate -m "description"
 ```
+
+---
+
+## Task 2: Infrastructure — Ghost Blog on Hetzner
+
+One-click script to deploy Ghost blog on Hetzner VPS with **no public SSH access**, only through Tailscale tunnel.
+
+See full documentation: [`infrastructure/README.md`](./infrastructure/README.md)
+
+```bash
+export HETZNER_API_TOKEN="your-token"
+export TAILSCALE_AUTH_KEY="tskey-auth-xxx"
+./infrastructure/deploy-ghost.sh --domain myblog.com
+```
+
+**Security**: SSH port 22 blocked at Hetzner Firewall level + sshd bound to Tailscale interface only.
+
+---
+
+## AI Conversations Log
+
+All AI interactions during development are documented in [`ai-conversations.md`](./ai-conversations.md).
 
 ---
 
