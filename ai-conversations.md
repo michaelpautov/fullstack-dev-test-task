@@ -293,3 +293,33 @@ All specs updated with fixes.
 - Updated `ai-conversations.md` with all steps
 
 ---
+
+## Step 13: Infrastructure Task — Ghost on Hetzner
+
+**Task:** Develop one-click script to deploy Ghost blog on Hetzner VPS with no public SSH access, only through tunnels
+
+**Prompt:**
+> Research Hetzner API, Tailscale cloud-init, Ghost Docker setup. Write a one-click deploy script.
+
+**Research conducted:**
+- Hetzner Cloud API: POST /servers (user_data for cloud-init), POST /firewalls (rules)
+- Hetzner CLI: --user-data-from-file, --firewall flags
+- Tailscale cloud-init: curl install + `tailscale up --auth-key` + `tailscale set --ssh`
+- Ghost Docker: ghost:5-alpine + mysql:8.0, port 2368, /var/lib/ghost/content volume
+- Firewall strategy: allow only 80/443 inbound, SSH not in rules = blocked
+
+**Result:**
+- Created `infrastructure/deploy-ghost.sh` — one-click bash script:
+  1. Creates Hetzner Firewall (allow 80/443 only, SSH blocked)
+  2. Generates cloud-init: Docker + Ghost+MySQL compose + Tailscale + disable public SSH
+  3. Creates VPS with firewall + cloud-init attached
+  4. Waits for initialization
+  5. Outputs: blog URL, Tailscale SSH access, cleanup commands
+- Created `infrastructure/README.md` — architecture diagram, prerequisites, usage, security model explanation
+- Script validates env vars, has --help, error handling, cleanup on failure
+
+**Security model (2 layers):**
+1. Hetzner Firewall: port 22 not in allow-rules → blocked at network level
+2. sshd reconfigured: after Tailscale connects, OpenSSH listens only on 100.x.x.x (Tailscale interface)
+
+---
