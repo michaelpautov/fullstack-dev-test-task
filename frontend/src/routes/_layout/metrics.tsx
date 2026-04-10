@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { BarChart3, FileText, Users } from "lucide-react"
 
-import { UsersService } from "@/client"
+import { OpenAPI, UsersService } from "@/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 export const Route = createFileRoute("/_layout/metrics")({
@@ -22,7 +22,7 @@ function Metrics() {
   const { data, isLoading } = useQuery({
     queryKey: ["metrics"],
     queryFn: async () => {
-      const response = await fetch("/api/v1/metrics/", {
+      const response = await fetch(`${OpenAPI.BASE}/api/v1/metrics/`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("access_token")}`,
         },
