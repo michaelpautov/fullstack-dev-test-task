@@ -5,3 +5,23 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# Frontend
+package-lock.json
+frontend/openapi.json
+
+# Playwright MCP
+.playwright-mcp/
+
+# Screenshots (local testing artifacts)
+screenshots/
+
+# Environment (keep .env with defaults, but ignore local overrides)
+.env.local
+.env.production
